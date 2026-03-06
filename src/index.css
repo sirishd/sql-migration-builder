@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+:root {
+  --azure-blue: #0078D4;
+  --azure-light: #50E6FF;
+  --savings-green: #107C10;
+  --warning-amber: #FFB900;
+  --onprem-gray: #605E5C;
+  --bg-gray: #FAFAFA;
+}
+
+body {
+  margin: 0;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background-color: var(--bg-gray);
+  color: #323130;
+}

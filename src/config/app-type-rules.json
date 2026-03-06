@@ -1,0 +1,336 @@
+{
+  "version": "2.0",
+  "description": "Application type to landing zone rules (Pass 1 of the decision engine). The app type is the primary signal for where to land on Azure. These rules run first, then technical override rules from decision-matrix.json can modify the result.",
+  "rules": {
+    "custom_modern": {
+      "displayLabel": "Custom App - Modern / Cloud-Native",
+      "description": "In-house app built on modern frameworks (.NET Core, microservices, etc.)",
+      "primarySignal": "SQL Database",
+      "conditions": [
+        {
+          "id": "devtest_check",
+          "priority": 1,
+          "condition": {
+            "field": "environment",
+            "operator": "equals",
+            "value": "Dev/Test"
+          },
+          "target": "SQL_DB_GP_SERVERLESS",
+          "reason": "Modern custom apps in dev/test benefit from Serverless auto-pause to eliminate idle costs."
+        },
+        {
+          "id": "enterprise_oltp_check",
+          "priority": 2,
+          "condition": {
+            "operator": "AND",
+            "clauses": [
+              {
+                "field": "edition",
+                "operator": "equals",
+                "value": "Enterprise"
+              },
+              {
+                "field": "workloadPattern",
+                "operator": "equals",
+                "value": "OLTP"
+              }
+            ]
+          },
+          "target": "SQL_DB_BC",
+          "reason": "Enterprise-grade OLTP workloads benefit from Business Critical tier's in-memory OLTP, low latency, and built-in HA."
+        },
+        {
+          "id": "default",
+          "priority": 3,
+          "condition": null,
+          "target": "SQL_DB_GP",
+          "reason": "Modern custom apps can leverage fully managed PaaS with minimal refactoring."
+        }
+      ],
+      "defaultConfidence": "high"
+    },
+    "custom_traditional": {
+      "displayLabel": "Custom App - Traditional / Monolithic",
+      "description": "In-house app, tightly coupled to SQL Server features, stored procedures, etc.",
+      "primarySignal": "SQL Managed Instance",
+      "conditions": [
+        {
+          "id": "enterprise_or_ha_check",
+          "priority": 1,
+          "condition": {
+            "operator": "OR",
+            "clauses": [
+              {
+                "field": "edition",
+                "operator": "equals",
+                "value": "Enterprise"
+              },
+              {
+                "field": "haDr",
+                "operator": "in",
+                "values": ["Always On AG", "FCI"]
+              }
+            ]
+          },
+          "target": "SQL_MI_BC",
+          "reason": "Enterprise edition or HA/DR configuration maps to Business Critical tier for built-in Always On and high-performance I/O."
+        },
+        {
+          "id": "default",
+          "priority": 2,
+          "condition": null,
+          "target": "SQL_MI_GP",
+          "reason": "Traditional apps rely on instance-scoped features (cross-DB queries, CLR, Agent Jobs) that align with Managed Instance's near-100% SQL Server compatibility."
+        }
+      ],
+      "defaultConfidence": "high"
+    },
+    "isv_certified_azure": {
+      "displayLabel": "ISV App - Azure Certified",
+      "description": "Third-party software vendor app with Azure SQL certification.",
+      "primarySignal": "SQL MI General Purpose (safe default)",
+      "conditions": [
+        {
+          "id": "default",
+          "priority": 1,
+          "condition": null,
+          "target": "SQL_MI_GP",
+          "reason": "ISV has Azure certification. Confirm with vendor whether SQL DB or SQL MI is supported, then adjust."
+        }
+      ],
+      "flags": [
+        {
+          "type": "VERIFY",
+          "message": "Check vendor Azure deployment guide for specific tier recommendation.",
+          "severity": "warning"
+        }
+      ],
+      "defaultConfidence": "medium"
+    },
+    "isv_no_azure_cert": {
+      "displayLabel": "ISV App - No Azure Certification",
+      "description": "Third-party app with no vendor support for PaaS. Vendor requires specific SQL version/config.",
+      "primarySignal": "SQL VM (IaaS)",
+      "conditions": [
+        {
+          "id": "default",
+          "priority": 1,
+          "condition": null,
+          "target": "SQL_VM",
+          "reason": "ISV does not certify Azure PaaS. Lift-and-shift to SQL VM preserves exact SQL Server compatibility and avoids vendor support issues."
+        }
+      ],
+      "defaultConfidence": "high"
+    },
+    "isv_unknown": {
+      "displayLabel": "ISV App - Certification Unknown",
+      "description": "Third-party app, customer unsure if vendor supports Azure PaaS.",
+      "primarySignal": "SQL VM (IaaS) - conservative",
+      "conditions": [
+        {
+          "id": "default",
+          "priority": 1,
+          "condition": null,
+          "target": "SQL_VM",
+          "reason": "Azure certification is unverified. SQL VM provides safest compatibility. Recommend verifying with ISV vendor - PaaS migration may be possible and would reduce costs."
+        }
+      ],
+      "flags": [
+        {
+          "type": "ACTION",
+          "message": "Verify ISV Azure support before finalizing target.",
+          "severity": "action_required"
+        }
+      ],
+      "defaultConfidence": "medium",
+      "paaSPotentialNote": "If ISV certifies Azure PaaS, migrating from SQL VM to SQL MI or SQL DB could yield additional savings of 30-40% on compute costs."
+    },
+    "legacy": {
+      "displayLabel": "Legacy / End-of-Support App",
+      "description": "App running on SQL 2008-2014, may be difficult to modify.",
+      "primarySignal": "SQL VM (IaaS)",
+      "conditions": [
+        {
+          "id": "default",
+          "priority": 1,
+          "condition": null,
+          "target": "SQL_VM",
+          "reason": "Legacy application on end-of-support SQL Server. SQL VM provides version fidelity and free Extended Security Updates on Azure."
+        }
+      ],
+      "benefits": [
+        "Free Extended Security Updates (ESU) for SQL Server 2012/2014 on Azure",
+        "Exact SQL Server version compatibility maintained",
+        "No application code changes required"
+      ],
+      "defaultConfidence": "high"
+    },
+    "datawarehouse": {
+      "displayLabel": "Data Warehouse / Analytics",
+      "description": "DW workload, heavy reads, star schemas.",
+      "primarySignal": "SQL DB Hyperscale",
+      "conditions": [
+        {
+          "id": "large_db_check",
+          "priority": 1,
+          "condition": {
+            "field": "largestDbGB",
+            "operator": "greaterThan",
+            "value": 4000
+          },
+          "target": "SQL_DB_HYPERSCALE",
+          "reason": "Large data warehouse ({largestDbGB}GB) requires Hyperscale's up to 100TB capacity and rapid scale capabilities."
+        },
+        {
+          "id": "default",
+          "priority": 2,
+          "condition": null,
+          "target": "SQL_DB_HYPERSCALE",
+          "reason": "Hyperscale provides rapid scale, read replicas for reporting offload, and up to 100TB capacity."
+        }
+      ],
+      "informationalNotes": [
+        {
+          "type": "CONSIDER",
+          "message": "Consider Azure Synapse Analytics for dedicated data warehouse workloads with complex transformations and massive parallel processing needs.",
+          "note": "Synapse is not modeled in TCO (out of scope for this tool)."
+        }
+      ],
+      "defaultConfidence": "high"
+    },
+    "reporting": {
+      "displayLabel": "Reporting / BI Platform",
+      "description": "SSRS, Power BI data source, read-heavy.",
+      "primarySignal": "SQL MI or SQL VM (depends on SSRS)",
+      "conditions": [
+        {
+          "id": "ssrs_check",
+          "priority": 1,
+          "condition": {
+            "field": "sqlFeatures",
+            "operator": "contains",
+            "value": "SSRS"
+          },
+          "target": "SQL_VM",
+          "reason": "SSRS requires OS-level installation - SQL VM is required for the reporting server. The database layer can remain on SQL MI, but the SSRS service itself needs a VM."
+        },
+        {
+          "id": "default",
+          "priority": 2,
+          "condition": null,
+          "target": "SQL_MI_GP",
+          "reason": "Managed Instance supports reporting workloads with read replicas for offload."
+        }
+      ],
+      "defaultConfidence": "high"
+    },
+    "devtest": {
+      "displayLabel": "Dev/Test / Non-Production",
+      "description": "Non-production environment.",
+      "primarySignal": "SQL DB Serverless",
+      "conditions": [
+        {
+          "id": "default",
+          "priority": 1,
+          "condition": null,
+          "target": "SQL_DB_GP_SERVERLESS",
+          "reason": "Serverless auto-pauses during idle periods, eliminating cost when dev/test environments are inactive."
+        }
+      ],
+      "benefits": [
+        "Auto-pause during inactivity saves up to 70% vs. provisioned",
+        "Auto-scale within configured min/max vCores",
+        "Pay only for compute used (per-second billing)"
+      ],
+      "defaultConfidence": "high"
+    },
+    "shared_platform": {
+      "displayLabel": "Shared SQL Platform / Multi-Tenant",
+      "description": "Multiple applications sharing one SQL instance via separate databases.",
+      "primarySignal": "SQL Managed Instance",
+      "conditions": [
+        {
+          "id": "enterprise_ha_check",
+          "priority": 1,
+          "condition": {
+            "operator": "AND",
+            "clauses": [
+              {
+                "field": "edition",
+                "operator": "equals",
+                "value": "Enterprise"
+              },
+              {
+                "field": "haDr",
+                "operator": "in",
+                "values": ["Always On AG", "FCI"]
+              }
+            ]
+          },
+          "target": "SQL_MI_BC",
+          "reason": "Enterprise edition shared platform with HA requirements maps to Business Critical for built-in Always On and high I/O performance."
+        },
+        {
+          "id": "default",
+          "priority": 2,
+          "condition": null,
+          "target": "SQL_MI_GP",
+          "reason": "Multi-app shared instances with cross-database queries map directly to Managed Instance's instance-scoped model."
+        }
+      ],
+      "defaultConfidence": "high"
+    }
+  },
+  "appTypeTaxonomy": [
+    {
+      "value": "custom_modern",
+      "label": "Custom App - Modern / Cloud-Native",
+      "description": "In-house app built on modern frameworks (.NET Core, microservices, etc.)"
+    },
+    {
+      "value": "custom_traditional",
+      "label": "Custom App - Traditional / Monolithic",
+      "description": "In-house app, tightly coupled to SQL Server features, stored procedures, etc."
+    },
+    {
+      "value": "isv_certified_azure",
+      "label": "ISV App - Azure Certified",
+      "description": "Third-party software vendor app with Azure SQL certification"
+    },
+    {
+      "value": "isv_no_azure_cert",
+      "label": "ISV App - No Azure Certification",
+      "description": "Third-party app with no vendor support for PaaS"
+    },
+    {
+      "value": "isv_unknown",
+      "label": "ISV App - Certification Unknown",
+      "description": "Third-party app, customer unsure if vendor supports Azure PaaS"
+    },
+    {
+      "value": "legacy",
+      "label": "Legacy / End-of-Support App",
+      "description": "App running on SQL 2008-2014, may be difficult to modify"
+    },
+    {
+      "value": "datawarehouse",
+      "label": "Data Warehouse / Analytics",
+      "description": "DW workload, heavy reads, star schemas"
+    },
+    {
+      "value": "reporting",
+      "label": "Reporting / BI Platform",
+      "description": "SSRS, Power BI data source, read-heavy"
+    },
+    {
+      "value": "devtest",
+      "label": "Dev/Test / Non-Production",
+      "description": "Non-production environment"
+    },
+    {
+      "value": "shared_platform",
+      "label": "Shared SQL Platform / Multi-Tenant",
+      "description": "Multiple applications sharing one SQL instance via separate databases"
+    }
+  ]
+}

@@ -1,0 +1,127 @@
+{
+  "programs": [
+    {
+      "id": "amm",
+      "name": "Azure Migrate and Modernize",
+      "shortName": "AMM",
+      "description": "Microsoft's end-to-end migration program with tools, methodology, and partner engagement.",
+      "benefit": "Free Azure Migrate tooling, assessment services, and migration execution support.",
+      "url": "https://azure.microsoft.com/en-us/solutions/migration/sql-server",
+      "eligibilityRule": "has_production_workloads",
+      "eligibilityDescription": "Available when the proposal includes at least one production workload.",
+      "icon": "migration",
+      "cta": "Engage your Microsoft account team to enroll in the Azure Migrate and Modernize program."
+    },
+    {
+      "id": "ecif",
+      "name": "Partner ECIF (End Customer Investment Funds)",
+      "shortName": "ECIF",
+      "description": "Microsoft funds partner delivery costs for qualifying migration projects.",
+      "benefit": "Reduces or eliminates professional services costs.",
+      "url": null,
+      "eligibilityRule": "always",
+      "eligibilityDescription": "Available for all migration projects. Funding amount depends on project scope.",
+      "cta": "Ask your Microsoft account team or partner about ECIF eligibility for this migration scope.",
+      "icon": "dollar"
+    },
+    {
+      "id": "accelerate_factory",
+      "name": "Azure Accelerate Factory",
+      "shortName": "Accelerate Factory",
+      "description": "Structured factory-model migration with FastTrack and partner delivery teams.",
+      "benefit": "60-90 day accelerated migration, proven methodology, reduced risk.",
+      "url": null,
+      "eligibilityRule": "workloads_gte_20_or_cores_gte_200",
+      "eligibilityDescription": "Available when total workloads >= 20 or total cores >= 200.",
+      "icon": "factory",
+      "cta": "Contact your Microsoft account team to discuss Azure Accelerate Factory engagement for your migration."
+    },
+    {
+      "id": "fasttrack",
+      "name": "FastTrack for Azure",
+      "shortName": "FastTrack",
+      "description": "Direct Microsoft engineering support for deployment and migration.",
+      "benefit": "Free architectural guidance, deployment assistance, best practices.",
+      "url": "https://azure.microsoft.com/en-us/programs/azure-fasttrack",
+      "eligibilityRule": "always",
+      "eligibilityDescription": "Available for all Azure customers.",
+      "icon": "support",
+      "cta": "Request FastTrack engagement through the Azure portal or your Microsoft account team."
+    },
+    {
+      "id": "ahb",
+      "name": "Azure Hybrid Benefit",
+      "shortName": "AHB",
+      "description": "Bring existing SQL Server and Windows Server licenses to Azure.",
+      "benefit": "Up to 55% savings on Azure SQL compute.",
+      "url": "https://azure.microsoft.com/en-us/pricing/hybrid-benefit",
+      "eligibilityRule": "ahb_eligible_and_active_sa",
+      "eligibilityDescription": "Available when Azure Hybrid Benefit is eligible and Software Assurance coverage is active.",
+      "icon": "license",
+      "cta": "Ensure SA coverage is current and apply AHB in the Azure portal when provisioning resources."
+    },
+    {
+      "id": "esu_free",
+      "name": "Free Extended Security Updates on Azure",
+      "shortName": "Free ESU",
+      "description": "Free ESUs for SQL Server 2012/2014 when migrated to Azure.",
+      "benefit": "3 years of security patches at no additional cost (vs. paid ESU on-prem).",
+      "url": "https://learn.microsoft.com/en-us/sql/sql-server/end-of-support/sql-server-extended-security-updates",
+      "eligibilityRule": "has_eol_versions",
+      "eligibilityDescription": "Available when any license pool includes SQL Server versions 2008, 2008 R2, 2012, or 2014.",
+      "eolVersions": ["2008", "2008 R2", "2012", "2014"],
+      "icon": "shield",
+      "cta": "Migrate end-of-support SQL Server instances to Azure to receive free ESUs automatically."
+    },
+    {
+      "id": "ri",
+      "name": "Azure Reserved Instances",
+      "shortName": "Reserved Instances",
+      "description": "Pre-purchase compute capacity for 1 or 3 years at significant discount.",
+      "benefitTemplate": "Save ${savings} with {term} reserved capacity commitment.",
+      "url": "https://azure.microsoft.com/en-us/pricing/reserved-vm-instances",
+      "eligibilityRule": "pricing_model_not_payg",
+      "eligibilityDescription": "Available when preferred pricing model is 1-year RI or 3-year RI (not Pay-as-you-go).",
+      "icon": "savings",
+      "cta": "Purchase reserved instances through the Azure portal or via your EA/CSP agreement for maximum savings."
+    },
+    {
+      "id": "assessment",
+      "name": "Azure SQL Migration Assessment",
+      "shortName": "Migration Assessment",
+      "description": "Free compatibility assessment using Azure Migrate and Data Migration Assistant.",
+      "benefit": "Identifies blocking issues, feature parity gaps, and performance baselines before migration.",
+      "url": "https://learn.microsoft.com/en-us/azure/dms/dms-overview",
+      "eligibilityRule": "always",
+      "eligibilityDescription": "Available for all migration projects.",
+      "icon": "assessment",
+      "cta": "Download Azure Data Migration Assistant and run a database assessment to identify compatibility issues."
+    }
+  ],
+  "eligibilityRuleDefinitions": {
+    "always": {
+      "description": "Always shown regardless of customer profile.",
+      "evaluate": "() => true"
+    },
+    "has_production_workloads": {
+      "description": "At least one workload has environment = 'Production'.",
+      "evaluate": "(workloads) => workloads.some(w => w.environment === 'Production')"
+    },
+    "workloads_gte_20_or_cores_gte_200": {
+      "description": "Total workload count >= 20 or total allocated cores >= 200.",
+      "evaluate": "(workloads, pools) => workloads.length >= 20 || pools.reduce((sum, p) => sum + p.totalCores, 0) >= 200"
+    },
+    "ahb_eligible_and_active_sa": {
+      "description": "Global AHB eligible flag is true and at least one pool has Active SA coverage.",
+      "evaluate": "(workloads, pools, customer) => customer.ahbEligible && pools.some(p => p.saCoverage === 'Active SA')"
+    },
+    "has_eol_versions": {
+      "description": "Any pool has SQL Server version <= 2014.",
+      "evaluate": "(workloads, pools) => pools.some(p => p.versions.some(v => ['2008', '2008 R2', '2012', '2014'].includes(v)))"
+    },
+    "pricing_model_not_payg": {
+      "description": "Customer preferred pricing model is not Pay-as-you-go.",
+      "evaluate": "(workloads, pools, customer) => customer.pricingModel !== 'Pay-as-you-go'"
+    }
+  }
+}

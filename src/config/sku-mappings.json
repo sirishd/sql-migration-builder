@@ -1,0 +1,242 @@
+{
+  "vmSizeMapping": [
+    {
+      "minCores": 2,
+      "maxCores": 2,
+      "minRamGB": 8,
+      "maxRamGB": 16,
+      "armSkuName": "Standard_E2ds_v5",
+      "displayName": "E2ds v5 (2 vCPUs, 16 GB RAM)",
+      "vCPUs": 2,
+      "memoryGB": 16,
+      "tempStorageGB": 75,
+      "maxDataDisks": 4
+    },
+    {
+      "minCores": 3,
+      "maxCores": 4,
+      "minRamGB": 17,
+      "maxRamGB": 32,
+      "armSkuName": "Standard_E4ds_v5",
+      "displayName": "E4ds v5 (4 vCPUs, 32 GB RAM)",
+      "vCPUs": 4,
+      "memoryGB": 32,
+      "tempStorageGB": 150,
+      "maxDataDisks": 8
+    },
+    {
+      "minCores": 5,
+      "maxCores": 8,
+      "minRamGB": 33,
+      "maxRamGB": 64,
+      "armSkuName": "Standard_E8ds_v5",
+      "displayName": "E8ds v5 (8 vCPUs, 64 GB RAM)",
+      "vCPUs": 8,
+      "memoryGB": 64,
+      "tempStorageGB": 300,
+      "maxDataDisks": 16
+    },
+    {
+      "minCores": 9,
+      "maxCores": 16,
+      "minRamGB": 65,
+      "maxRamGB": 128,
+      "armSkuName": "Standard_E16ds_v5",
+      "displayName": "E16ds v5 (16 vCPUs, 128 GB RAM)",
+      "vCPUs": 16,
+      "memoryGB": 128,
+      "tempStorageGB": 600,
+      "maxDataDisks": 32
+    },
+    {
+      "minCores": 17,
+      "maxCores": 32,
+      "minRamGB": 129,
+      "maxRamGB": 256,
+      "armSkuName": "Standard_E32ds_v5",
+      "displayName": "E32ds v5 (32 vCPUs, 256 GB RAM)",
+      "vCPUs": 32,
+      "memoryGB": 256,
+      "tempStorageGB": 1200,
+      "maxDataDisks": 32
+    },
+    {
+      "minCores": 33,
+      "maxCores": 48,
+      "minRamGB": 257,
+      "maxRamGB": 384,
+      "armSkuName": "Standard_E48ds_v5",
+      "displayName": "E48ds v5 (48 vCPUs, 384 GB RAM)",
+      "vCPUs": 48,
+      "memoryGB": 384,
+      "tempStorageGB": 1800,
+      "maxDataDisks": 32
+    },
+    {
+      "minCores": 49,
+      "maxCores": 64,
+      "minRamGB": 385,
+      "maxRamGB": 512,
+      "armSkuName": "Standard_E64ds_v5",
+      "displayName": "E64ds v5 (64 vCPUs, 512 GB RAM)",
+      "vCPUs": 64,
+      "memoryGB": 512,
+      "tempStorageGB": 2400,
+      "maxDataDisks": 32
+    },
+    {
+      "minCores": 65,
+      "maxCores": 96,
+      "minRamGB": 513,
+      "maxRamGB": 672,
+      "armSkuName": "Standard_E96ds_v5",
+      "displayName": "E96ds v5 (96 vCPUs, 672 GB RAM)",
+      "vCPUs": 96,
+      "memoryGB": 672,
+      "tempStorageGB": 3600,
+      "maxDataDisks": 32
+    },
+    {
+      "minCores": 97,
+      "maxCores": 128,
+      "minRamGB": 673,
+      "maxRamGB": 2048,
+      "armSkuName": "Standard_M128ms_v2",
+      "displayName": "M128ms v2 (128 vCPUs, 2048 GB RAM)",
+      "vCPUs": 128,
+      "memoryGB": 2048,
+      "tempStorageGB": 4096,
+      "maxDataDisks": 64
+    }
+  ],
+  "diskSizeMapping": [
+    {
+      "maxTB": 0.128,
+      "maxGB": 128,
+      "meterName": "P10 LRS Disk",
+      "skuName": "P10 LRS",
+      "capacityGB": 128,
+      "iops": 500,
+      "throughputMBps": 100
+    },
+    {
+      "maxTB": 0.256,
+      "maxGB": 256,
+      "meterName": "P15 LRS Disk",
+      "skuName": "P15 LRS",
+      "capacityGB": 256,
+      "iops": 1100,
+      "throughputMBps": 125
+    },
+    {
+      "maxTB": 0.512,
+      "maxGB": 512,
+      "meterName": "P20 LRS Disk",
+      "skuName": "P20 LRS",
+      "capacityGB": 512,
+      "iops": 2300,
+      "throughputMBps": 150
+    },
+    {
+      "maxTB": 1.0,
+      "maxGB": 1024,
+      "meterName": "P30 LRS Disk",
+      "skuName": "P30 LRS",
+      "capacityGB": 1024,
+      "iops": 5000,
+      "throughputMBps": 200
+    },
+    {
+      "maxTB": 2.0,
+      "maxGB": 2048,
+      "meterName": "P40 LRS Disk",
+      "skuName": "P40 LRS",
+      "capacityGB": 2048,
+      "iops": 7500,
+      "throughputMBps": 250
+    },
+    {
+      "maxTB": 4.0,
+      "maxGB": 4096,
+      "meterName": "P50 LRS Disk",
+      "skuName": "P50 LRS",
+      "capacityGB": 4096,
+      "iops": 7500,
+      "throughputMBps": 250
+    },
+    {
+      "maxTB": 8.0,
+      "maxGB": 8192,
+      "meterName": "P60 LRS Disk",
+      "skuName": "P60 LRS",
+      "capacityGB": 8192,
+      "iops": 16000,
+      "throughputMBps": 500
+    },
+    {
+      "maxTB": 16.0,
+      "maxGB": 16384,
+      "meterName": "P70 LRS Disk",
+      "skuName": "P70 LRS",
+      "capacityGB": 16384,
+      "iops": 18000,
+      "throughputMBps": 750
+    },
+    {
+      "maxTB": 32.0,
+      "maxGB": 32767,
+      "meterName": "P80 LRS Disk",
+      "skuName": "P80 LRS",
+      "capacityGB": 32767,
+      "iops": 20000,
+      "throughputMBps": 900
+    }
+  ],
+  "vCoreMapping": {
+    "formula": "max(minimumVCores, ceil(cores * (peakCpu / 100) * headroomMultiplier))",
+    "description": "Right-size on-prem cores to Azure vCores using peak CPU utilization with headroom buffer",
+    "minimumVCores": 4,
+    "headroomMultiplier": 1.2,
+    "defaultPeakCpu": 40,
+    "availableVCores": [4, 6, 8, 10, 12, 14, 16, 24, 32, 40, 48, 56, 64, 80, 96, 128],
+    "serverlessConfig": {
+      "minVCoreFormula": "max(0.5, ceil(cores * 0.1))",
+      "minVCoreMultiplier": 0.1,
+      "minimumMinVCores": 0.5,
+      "activeTimeEstimate": 0.3,
+      "activeTimeDescription": "Assume 30% active time for dev/test workloads"
+    }
+  },
+  "apiQueryPatterns": {
+    "sqlDatabase": {
+      "serviceName": "SQL Database",
+      "productNamePatterns": {
+        "generalPurpose": "SQL Database SingleDB/Elastic Pool General Purpose - Compute Gen5",
+        "serverless": "SQL Database SingleDB/Elastic Pool General Purpose - Serverless - Compute Gen5",
+        "businessCritical": "SQL Database SingleDB/Elastic Pool Business Critical - Compute Gen5",
+        "hyperscale": "SQL Database SingleDB/Elastic Pool Hyperscale - Compute Gen5",
+        "sqlLicense": "SQL Database - SQL License"
+      }
+    },
+    "sqlManagedInstance": {
+      "serviceName": "SQL Managed Instance",
+      "productNamePatterns": {
+        "generalPurpose": "SQL Managed Instance General Purpose - Compute Gen5",
+        "businessCritical": "SQL Managed Instance Business Critical - Compute Gen5",
+        "sqlLicense": "SQL Managed Instance - SQL License"
+      }
+    },
+    "virtualMachines": {
+      "serviceName": "Virtual Machines",
+      "productNameContains": {
+        "windowsBase": "Windows",
+        "sqlEnterprise": "SQL Server Enterprise",
+        "sqlStandard": "SQL Server Standard"
+      }
+    },
+    "managedDisks": {
+      "serviceName": "Storage",
+      "productName": "Premium SSD Managed Disks"
+    }
+  }
+}

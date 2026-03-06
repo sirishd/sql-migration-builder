@@ -1,0 +1,397 @@
+{
+  "version": "2.0",
+  "description": "Technical override rules applied in Pass 2 of the landing zone decision engine. These run after app-type rules (Pass 1) and can upgrade or force-change the recommendation.",
+  "overrideOrder": "Rules are evaluated in priority order (1 = highest). Multiple rules can apply; later rules can override earlier ones. FORCE overrides take precedence over UPGRADE overrides.",
+  "rules": [
+    {
+      "id": "override_1_force_iaas_features",
+      "priority": 1,
+      "name": "Force IaaS - Feature Dependencies",
+      "type": "FORCE",
+      "description": "SQL features that require OS-level access force migration to SQL VM regardless of app-type recommendation.",
+      "conditions": {
+        "operator": "AND",
+        "clauses": [
+          {
+            "field": "sqlFeatures",
+            "operator": "containsAny",
+            "values": ["SSIS", "SSAS", "SSRS", "Service Broker", "FileStream", "Replication"]
+          },
+          {
+            "field": "currentRecommendation",
+            "operator": "notEquals",
+            "value": "SQL_VM"
+          }
+        ]
+      },
+      "action": {
+        "setTarget": "SQL_VM",
+        "reasonTemplate": "SQL feature dependency ({matchedFeatures}) requires OS-level access. Overriding to SQL VM.",
+        "confidenceImpact": "downgrade_to_medium",
+        "confidenceReason": "Conflicting signals between app-type (PaaS) and feature requirements (IaaS)."
+      },
+      "exceptions": [
+        {
+          "description": "If SSRS is the only matching feature and current recommendation is SQL MI, add a note instead of overriding since SSRS can potentially use Power BI Report Server on a separate VM.",
+          "condition": {
+            "field": "sqlFeatures",
+            "operator": "exactlyContains",
+            "values": ["SSRS"]
+          },
+          "alternateAction": {
+            "addNote": "SSRS requires a separate VM or Power BI Report Server. The SQL MI recommendation for the database layer is still valid, but plan for a companion SSRS VM."
+          }
+        }
+      ]
+    },
+    {
+      "id": "override_2_force_iaas_linked_servers",
+      "priority": 2,
+      "name": "Force IaaS - Linked Servers",
+      "type": "FORCE",
+      "description": "Linked Servers are not supported in SQL Database. SQL MI has limited support.",
+      "conditions": {
+        "operator": "AND",
+        "clauses": [
+          {
+            "field": "sqlFeatures",
+            "operator": "contains",
+            "value": "Linked Servers"
+          },
+          {
+            "field": "currentRecommendation",
+            "operator": "in",
+            "values": [
+              "SQL_DB_GP",
+              "SQL_DB_GP_SERVERLESS",
+              "SQL_DB_BC",
+              "SQL_DB_HYPERSCALE"
+            ]
+          }
+        ]
+      },
+      "action": {
+        "setTarget": "SQL_VM",
+        "reason": "Linked Servers not supported in SQL Database. SQL VM required.",
+        "confidenceImpact": "downgrade_to_medium"
+      },
+      "sqlMiBehavior": {
+        "description": "If current recommendation is SQL MI, keep it but add a cautionary note.",
+        "condition": {
+          "field": "currentRecommendation",
+          "operator": "in",
+          "values": ["SQL_MI_GP", "SQL_MI_BC"]
+        },
+        "action": {
+          "keepTarget": true,
+          "addNote": "SQL Managed Instance has limited Linked Server support (Azure SQL, SQL MI, SQL Server, and Synapse SQL pools only). Verify that linked server targets are compatible.",
+          "addFlag": "VERIFY - Confirm Linked Server targets are supported on SQL MI."
+        }
+      }
+    },
+    {
+      "id": "override_3_upgrade_hyperscale_size",
+      "priority": 3,
+      "name": "Upgrade to Hyperscale - Database Size",
+      "type": "FORCE",
+      "description": "Databases exceeding 4TB require Hyperscale for SQL Database tier, or can remain on SQL MI (up to 16TB for BC, 8TB for GP).",
+      "conditions": {
+        "operator": "AND",
+        "clauses": [
+          {
+            "field": "largestDbGB",
+            "operator": "greaterThan",
+            "value": 4000
+          },
+          {
+            "field": "currentRecommendation",
+            "operator": "in",
+            "values": [
+              "SQL_DB_GP",
+              "SQL_DB_GP_SERVERLESS",
+              "SQL_DB_BC"
+            ]
+          }
+        ]
+      },
+      "action": {
+        "setTarget": "SQL_DB_HYPERSCALE",
+        "reasonTemplate": "Database size ({largestDbGB}GB) exceeds tier limits. Hyperscale supports up to 100TB.",
+        "confidenceImpact": "none"
+      },
+      "additionalCheck": {
+        "description": "If current recommendation is SQL MI and DB > 8TB (GP) or > 16TB (BC), also override.",
+        "conditions": [
+          {
+            "field": "currentRecommendation",
+            "operator": "equals",
+            "value": "SQL_MI_GP",
+            "sizeField": "largestDbGB",
+            "sizeThreshold": 8000,
+            "action": {
+              "setTarget": "SQL_DB_HYPERSCALE",
+              "reason": "Database size exceeds SQL MI General Purpose limit of 8TB."
+            }
+          },
+          {
+            "field": "currentRecommendation",
+            "operator": "equals",
+            "value": "SQL_MI_BC",
+            "sizeField": "largestDbGB",
+            "sizeThreshold": 16000,
+            "action": {
+              "setTarget": "SQL_DB_HYPERSCALE",
+              "reason": "Database size exceeds SQL MI Business Critical limit of 16TB."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "override_4_upgrade_tier_ha",
+      "priority": 4,
+      "name": "Upgrade Tier - HA/DR Requirements",
+      "type": "UPGRADE",
+      "description": "HA/DR configurations requiring built-in Always On should use Business Critical tier.",
+      "conditions": {
+        "operator": "AND",
+        "clauses": [
+          {
+            "field": "haDr",
+            "operator": "in",
+            "values": ["Always On AG", "FCI"]
+          },
+          {
+            "field": "currentRecommendationTier",
+            "operator": "equals",
+            "value": "GeneralPurpose"
+          }
+        ]
+      },
+      "action": {
+        "upgradeTier": "BusinessCritical",
+        "tierMapping": {
+          "SQL_MI_GP": "SQL_MI_BC",
+          "SQL_DB_GP": "SQL_DB_BC"
+        },
+        "reason": "HA/DR requirement aligns with Business Critical tier's built-in Always On availability groups.",
+        "confidenceImpact": "none",
+        "confidenceNote": "Tier upgrade within same family maintains high confidence."
+      }
+    },
+    {
+      "id": "override_5_upgrade_tier_scale",
+      "priority": 5,
+      "name": "Upgrade Tier - Scale Requirements",
+      "type": "FORCE",
+      "description": "Workloads exceeding SQL Database limits need SQL MI or Hyperscale.",
+      "conditions": {
+        "operator": "AND",
+        "clauses": [
+          {
+            "operator": "OR",
+            "subclauses": [
+              {
+                "field": "cores",
+                "operator": "greaterThan",
+                "value": 64
+              },
+              {
+                "field": "ramGB",
+                "operator": "greaterThan",
+                "value": 512
+              }
+            ]
+          },
+          {
+            "field": "currentRecommendation",
+            "operator": "in",
+            "values": [
+              "SQL_DB_GP",
+              "SQL_DB_GP_SERVERLESS",
+              "SQL_DB_BC"
+            ]
+          }
+        ]
+      },
+      "action": {
+        "setTarget": "SQL_MI_GP",
+        "tierMapping": {
+          "SQL_DB_GP": "SQL_MI_GP",
+          "SQL_DB_GP_SERVERLESS": "SQL_MI_GP",
+          "SQL_DB_BC": "SQL_MI_BC"
+        },
+        "alternativeTarget": "SQL_DB_HYPERSCALE",
+        "reasonTemplate": "Scale requirements ({cores} cores, {ramGB}GB RAM) exceed SQL Database limits. Managed Instance or Hyperscale required.",
+        "confidenceImpact": "downgrade_to_medium"
+      }
+    },
+    {
+      "id": "override_6_clr_handling",
+      "priority": 6,
+      "name": "CLR Assembly Handling",
+      "type": "FORCE",
+      "description": "CLR assemblies require SQL MI (safe CLR) or SQL VM (unsafe CLR). SQL Database does not support CLR.",
+      "conditions": {
+        "operator": "AND",
+        "clauses": [
+          {
+            "field": "sqlFeatures",
+            "operator": "contains",
+            "value": "CLR"
+          },
+          {
+            "field": "currentRecommendation",
+            "operator": "in",
+            "values": [
+              "SQL_DB_GP",
+              "SQL_DB_GP_SERVERLESS",
+              "SQL_DB_BC",
+              "SQL_DB_HYPERSCALE"
+            ]
+          }
+        ]
+      },
+      "action": {
+        "setTarget": "SQL_MI_GP",
+        "tierMapping": {
+          "SQL_DB_GP": "SQL_MI_GP",
+          "SQL_DB_GP_SERVERLESS": "SQL_MI_GP",
+          "SQL_DB_BC": "SQL_MI_BC",
+          "SQL_DB_HYPERSCALE": "SQL_MI_GP"
+        },
+        "reason": "CLR assemblies require SQL Managed Instance or SQL VM.",
+        "confidenceImpact": "downgrade_to_medium",
+        "addNote": "SQL MI supports SAFE CLR assemblies. If UNSAFE/EXTERNAL_ACCESS CLR is required, override manually to SQL VM."
+      }
+    },
+    {
+      "id": "override_7_cross_db_queries",
+      "priority": 7,
+      "name": "Cross-Database Queries",
+      "type": "FORCE",
+      "description": "Cross-database queries are not natively supported in SQL Database. SQL MI supports instance-scoped cross-DB access.",
+      "conditions": {
+        "operator": "AND",
+        "clauses": [
+          {
+            "field": "crossDbQueries",
+            "operator": "equals",
+            "value": true
+          },
+          {
+            "field": "currentRecommendation",
+            "operator": "in",
+            "values": [
+              "SQL_DB_GP",
+              "SQL_DB_GP_SERVERLESS",
+              "SQL_DB_BC",
+              "SQL_DB_HYPERSCALE"
+            ]
+          }
+        ]
+      },
+      "action": {
+        "setTarget": "SQL_MI_GP",
+        "tierMapping": {
+          "SQL_DB_GP": "SQL_MI_GP",
+          "SQL_DB_GP_SERVERLESS": "SQL_MI_GP",
+          "SQL_DB_BC": "SQL_MI_BC",
+          "SQL_DB_HYPERSCALE": "SQL_MI_GP"
+        },
+        "reason": "Cross-database queries not supported in SQL Database. SQL MI supports instance-scoped cross-DB access.",
+        "confidenceImpact": "none"
+      }
+    }
+  ],
+  "confidenceLevels": {
+    "high": {
+      "label": "High",
+      "description": "App-type rule matched cleanly with no conflicting overrides, or overrides only upgraded tier within the same family.",
+      "color": "#107C10"
+    },
+    "medium": {
+      "label": "Medium",
+      "description": "Override changed target family from app-type recommendation, or ISV verification is needed.",
+      "color": "#FFB900"
+    },
+    "low": {
+      "label": "Low",
+      "description": "Multiple conflicting overrides triggered. Manual review recommended.",
+      "color": "#D83B01"
+    }
+  },
+  "confidenceRules": [
+    {
+      "condition": "App-type rule matched, no overrides triggered",
+      "confidence": "high"
+    },
+    {
+      "condition": "App-type rule matched, 1 override upgraded tier (same family)",
+      "confidence": "high"
+    },
+    {
+      "condition": "App-type rule matched, override changed target family",
+      "confidence": "medium"
+    },
+    {
+      "condition": "App-type is isv_unknown or isv_certified_azure",
+      "confidence": "medium"
+    },
+    {
+      "condition": "Multiple conflicting overrides triggered",
+      "confidence": "low"
+    }
+  ],
+  "targetIdentifiers": {
+    "SQL_VM": {
+      "label": "SQL Server on Azure VM (IaaS)",
+      "shortLabel": "SQL VM",
+      "tier": null,
+      "family": "IaaS",
+      "paaS": false
+    },
+    "SQL_MI_GP": {
+      "label": "Azure SQL Managed Instance - General Purpose",
+      "shortLabel": "SQL MI GP",
+      "tier": "GeneralPurpose",
+      "family": "SQL_MI",
+      "paaS": true
+    },
+    "SQL_MI_BC": {
+      "label": "Azure SQL Managed Instance - Business Critical",
+      "shortLabel": "SQL MI BC",
+      "tier": "BusinessCritical",
+      "family": "SQL_MI",
+      "paaS": true
+    },
+    "SQL_DB_GP": {
+      "label": "Azure SQL Database - General Purpose (Provisioned)",
+      "shortLabel": "SQL DB GP",
+      "tier": "GeneralPurpose",
+      "family": "SQL_DB",
+      "paaS": true
+    },
+    "SQL_DB_GP_SERVERLESS": {
+      "label": "Azure SQL Database - General Purpose (Serverless)",
+      "shortLabel": "SQL DB Serverless",
+      "tier": "GeneralPurpose",
+      "family": "SQL_DB",
+      "paaS": true
+    },
+    "SQL_DB_BC": {
+      "label": "Azure SQL Database - Business Critical",
+      "shortLabel": "SQL DB BC",
+      "tier": "BusinessCritical",
+      "family": "SQL_DB",
+      "paaS": true
+    },
+    "SQL_DB_HYPERSCALE": {
+      "label": "Azure SQL Database - Hyperscale",
+      "shortLabel": "SQL DB Hyperscale",
+      "tier": "Hyperscale",
+      "family": "SQL_DB",
+      "paaS": true
+    }
+  }
+}
